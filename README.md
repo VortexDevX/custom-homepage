@@ -1,67 +1,96 @@
-# Zen Start Page 🌿
+# TabStart 🌿
 
-A hyper-minimalist, customizable start page for your browser. Designed for focus, aesthetics, and speed.
+**A hyper-minimalist, customizable browser start page designed for focus, aesthetics, and speed.**
 
-![Zen Mode Preview](/public/preview.png)
+[![Live Demo](https://img.shields.io/badge/demo-live-brightgreen)](https://tabstart.netlify.app/)
+[![GitHub Repo](https://img.shields.io/badge/repo-github-blue)](https://github.com/VortexDevX/custom-homepage)
+[![Next.js](https://img.shields.io/badge/Next.js-16-black)](https://nextjs.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-38B2AC)](https://tailwindcss.com/)
 
-## Features
+[TabStart](https://tabstart.netlify.app/) transforms your "New Tab" page into a serene, distraction-free environment. No news feeds, no trackers, just your aesthetic and your essential tools.
 
-### ✨ Zen Mode (Hyper-Minimalist)
+---
 
-- **Zero Clutter**: By default, only a beautiful clock and your background are visible.
-- **Dynamic Backgrounds**: Support for **Video Loops** (MP4/WebM) and **High-Res Images**.
-- **Instant Persistence**: Uploads are saved locally (IndexedDB) and load instantly on refresh.
+## ✨ Key Features
+
+### 🕊️ Zen Mode
+
+- **Hyper-Minimalist UI**: Only an elegant clock and date (optional) inhabit your screen.
+- **Dynamic Backgrounds**: Seamless support for high-resolution images and **Video Loops** (MP4/WebM).
+- **Persistent Storage**: Uses **IndexedDB** to store your custom backgrounds locally, ensuring they load instantly even without an internet connection.
 
 ### ⌨️ Universal Shortcuts (Key Launcher)
 
-- **Press & Go**: Bind any single key (e.g., `Y`) to a URL (e.g., `youtube.com`).
-- **Global Listener**: Works anywhere on the page (except when typing in inputs).
-- **Management**: Add, Edit, Delete shortcuts via the Settings UI.
+- **Instant Navigation**: Bind any key (e.g., `G` for Google, `N` for Netflix) to a URL for immediate access.
+- **Global Listener**: Works instantly from anywhere on the page without needing a search bar.
+- **Smart Detection**: Automatically disables shortcuts when you're interacting with input fields.
 
 ### 🎨 Premium Customization
 
-- **Layout Engine**: Position the clock anywhere (Corners, Center, Custom).
-- **Typography**: Choose from **Inter**, **Roboto**, or System Sans.
-- **Glassmorphism**: Beautiful, blurred UI elements.
-- **Date Toggle**: Show/Hide the date display.
+- **Layout Engine**: Position the clock exactly where you want it (Corners, Center, or Custom coordinates).
+- **Refined Typography**: Premium font choices including **Inter**, **Roboto**, and system-optimized sans-serifs.
+- **Modern UI**: A sleek, sidebar-driven settings hub with glassmorphism effects and smooth transitions.
+
+### ⚡ Engineered for Speed
+
+- **Next.js Dynamic Imports**: Heavy settings components are lazy-loaded only when needed.
+- **React.memo Optimization**: Visual components are optimized to prevent unnecessary re-renders, keeping video backgrounds buttery smooth.
+- **Turbo-Powered**: Built on Next.js 16 with Turbopack for lightning-fast startup and interactions.
+
+---
 
 ## 🛠️ Tech Stack
 
-- **Framework**: Next.js 16 (App Router)
-- **Styling**: Tailwind CSS v4
-- **Animations**: Framer Motion
-- **Storage**: IndexedDB (idb-keyval) + LocalStorage
+- **Framework**: [Next.js 16](https://nextjs.org/) (App Router & Turbopack)
+- **Styling**: [Tailwind CSS v4](https://tailwindcss.com/)
+- **Animations**: [Framer Motion](https://www.framer.com/motion/)
+- **Storage**: [IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API) (via `idb-keyval`) & LocalStorage
+- **Icons**: [Lucide React](https://lucide.dev/)
 
-## Getting Started
+---
 
-1.  **Clone the repository**
+## 🚀 Getting Started
 
-    ```bash
-    git clone https://github.com/VortexDevX/custom-homepage.git
-    cd custom-homepage
-    ```
+### Prerequisites
 
-2.  **Install dependencies**
+- Node.js (Latest LTS)
+- npm or pnpm
 
-    ```bash
-    npm install
-    ```
+### Installation
 
-3.  **Run the development server**
+1. **Clone the Project**
 
-    ```bash
-    npm run dev
-    ```
+   ```bash
+   git clone https://github.com/VortexDevX/custom-homepage.git
+   cd custom-homepage
+   ```
 
-4.  **Open in Browser**
-    Navigate to `http://localhost:3000`
+2. **Install Dependencies**
 
-## Usage Guide
+   ```bash
+   npm install
+   ```
 
-- **Open Settings**: Hover over the bottom-right corner to reveal the Settings Gear.
-- **Set Wallpaper**: Go to **Visuals** -> Upload File or Paste URL.
-- **Add Shortcut**: Go to **Shortcuts** -> Add New -> Press Key -> Enter URL.
+3. **Launch Locally**
+   ```bash
+   npm run dev
+   ```
 
-## License
+Visit `http://localhost:3000` and start customizing.
 
-MIT
+---
+
+## 📖 Usage Tip
+
+- **Open Settings**: Hover your mouse over the **bottom-right corner** of the page to reveal the settings gear.
+- **Pro Move**: Set your most-used sites as keyboard shortcuts to navigate faster than ever.
+
+---
+
+## 📄 License
+
+Distributed under the MIT License. See `LICENSE` for more information.
+
+---
+
+Built with ❤️ by [VortexDevX](https://github.com/VortexDevX)
