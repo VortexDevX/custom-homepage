@@ -95,6 +95,7 @@ export function useLocalStorage<T>(
     } catch (error) {
       console.error(`Error loading ${key} from localStorage:`, error);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
   const setValue = (value: T | ((val: T) => T)) => {

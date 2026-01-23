@@ -2,13 +2,8 @@
 
 import { memo } from "react";
 
-import {
-  AppSettings,
-  ClockSettings,
-  VisualSettings,
-  Shortcut,
-} from "@/lib/storage";
-import { X, Layout, Palette, Command, Info } from "lucide-react";
+import { AppSettings, ClockSettings, VisualSettings } from "@/lib/storage";
+import { X, Layout, Palette, Command } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
 
@@ -133,7 +128,14 @@ const SettingsModal = memo(function SettingsModal({
 
 export default SettingsModal;
 
-function SidebarButton({ active, onClick, icon, label }: any) {
+interface SidebarButtonProps {
+  active: boolean;
+  onClick: () => void;
+  icon: React.ReactNode;
+  label: string;
+}
+
+function SidebarButton({ active, onClick, icon, label }: SidebarButtonProps) {
   return (
     <button
       onClick={onClick}
