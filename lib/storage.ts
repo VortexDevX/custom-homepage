@@ -2,65 +2,74 @@
 
 import { useState, useEffect } from "react";
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2; // Bumped version for revamp
 
-export interface Pin {
+export interface ClockSettings {
+  position:
+    | "center"
+    | "top-left"
+    | "top-right"
+    | "bottom-left"
+    | "bottom-right"
+    | "custom";
+  customX?: number; // Percentage 0-100
+  customY?: number; // Percentage 0-100
+  format: "12h" | "24h";
+  showSeconds: boolean;
+  showDate: boolean;
+  size: "sm" | "md" | "lg" | "xl" | "xxl";
+  font: "inter" | "roboto" | "sans";
+  weight: "light" | "normal" | "bold";
+}
+
+export interface VisualSettings {
+  bgType: "image" | "video";
+  bgSource: string; // URL or DataURI (for small files)
+  bgLocalFileId?: string; // Potential future use for IndexedDB reference
+  overlayOpacity: number; // 0-100
+  overlayColor: string; // Hex
+  accentColor: string; // Hex
+  textColor: string; // Hex
+}
+
+export interface Shortcut {
   id: string;
-  title: string;
+  key: string;
   url: string;
-  icon?: string;
-  category?: string;
-}
-
-export interface Note {
-  id: string;
-  content: string;
-  createdAt: number;
-  label?: string;
-  color?: string;
-  completed?: boolean;
-}
-
-export interface NotesPosition {
-  x: number;
-  y: number;
 }
 
 export interface AppSettings {
   schemaVersion: number;
-  theme?: string;
-  searchEngine: string;
-  weatherApiKey?: string;
-  weatherUnit: "C" | "F";
-  weatherCity?: string;
-  bgMode: "auto" | "manual" | "custom";
-  bgChoice?: string;
-  selectedBg?: string;
-  customBg?: string;
-  accent?: string;
-  overlayStrength: number;
-  pinnedSitesOpacity?: number;
-  pins: Pin[];
-  notes: Note[];
-  notesPos: NotesPosition;
-  lastWeatherUpdate?: number;
+  clock: ClockSettings;
+  visuals: VisualSettings;
+  shortcuts: Shortcut[];
 }
 
 const defaultSettings: AppSettings = {
   schemaVersion: SCHEMA_VERSION,
-  searchEngine: "google",
-  weatherUnit: "C",
-  bgMode: "auto",
-  overlayStrength: 30,
-  pinnedSitesOpacity: 85,
-  pins: [],
-  notes: [],
-  notesPos: { x: 20, y: 20 },
+  clock: {
+    position: "center",
+    format: "24h",
+    showSeconds: false,
+    showDate: true,
+    size: "xl",
+    font: "inter",
+    weight: "bold",
+  },
+  visuals: {
+    bgType: "image",
+    bgSource: "", // Empty means default gradient or placeholder
+    overlayOpacity: 20,
+    overlayColor: "#000000",
+    accentColor: "#ffffff",
+    textColor: "#ffffff",
+  },
+  shortcuts: [],
 };
 
 export function useLocalStorage<T>(
   key: string,
-  initialValue: T
+  initialValue: T,
 ): [T, (value: T | ((val: T) => T)) => void] {
   const [storedValue, setStoredValue] = useState<T>(initialValue);
   const [isClient, setIsClient] = useState(false);
@@ -70,14 +79,23 @@ export function useLocalStorage<T>(
     try {
       const item = window.localStorage.getItem(key);
       if (item) {
-        setStoredValue(JSON.parse(item));
+        const parsed = JSON.parse(item);
+        // Merge with default settings to ensure new keys (like shortcuts) exist
+        if (
+          typeof initialValue === "object" &&
+          initialValue !== null &&
+          typeof parsed === "object" &&
+          parsed !== null
+        ) {
+          setStoredValue({ ...initialValue, ...parsed });
+        } else {
+          setStoredValue(parsed);
+        }
       }
     } catch (error) {
       console.error(`Error loading ${key} from localStorage:`, error);
     }
-    // Only run once on mount
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [key]);
 
   const setValue = (value: T | ((val: T) => T)) => {
     try {
@@ -97,64 +115,5 @@ export function useLocalStorage<T>(
 }
 
 export function useAppSettings() {
-  return useLocalStorage<AppSettings>("appSettings", defaultSettings);
-}
-
-export function exportSettings(): string {
-  try {
-    const settings = localStorage.getItem("appSettings");
-    return settings || JSON.stringify(defaultSettings);
-  } catch (error) {
-    console.error("Error exporting settings:", error);
-    return JSON.stringify(defaultSettings);
-  }
-}
-
-export function importSettings(jsonString: string): boolean {
-  try {
-    const parsed = JSON.parse(jsonString);
-
-    // Basic validation
-    if (typeof parsed !== "object" || parsed === null) {
-      throw new Error("Invalid settings format");
-    }
-
-    // Migrate if needed
-    const migrated = migrateSettings(parsed);
-
-    localStorage.setItem("appSettings", JSON.stringify(migrated));
-
-    // Trigger storage event for other tabs
-    window.dispatchEvent(new Event("storage"));
-
-    return true;
-  } catch (error) {
-    console.error("Error importing settings:", error);
-    return false;
-  }
-}
-
-function migrateSettings(settings: any): AppSettings {
-  // If no schema version, assume version 1
-  const currentVersion = settings.schemaVersion || 1;
-
-  if (currentVersion < SCHEMA_VERSION) {
-    // Add migration logic here when schema version increases
-    settings.schemaVersion = SCHEMA_VERSION;
-  }
-
-  // Ensure all required fields exist
-  return {
-    ...defaultSettings,
-    ...settings,
-  };
-}
-
-export function resetSettings(): void {
-  try {
-    localStorage.removeItem("appSettings");
-    window.dispatchEvent(new Event("storage"));
-  } catch (error) {
-    console.error("Error resetting settings:", error);
-  }
+  return useLocalStorage<AppSettings>("zenParams", defaultSettings);
 }

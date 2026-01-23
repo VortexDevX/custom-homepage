@@ -1,214 +1,150 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { memo } from "react";
+
+import {
+  AppSettings,
+  ClockSettings,
+  VisualSettings,
+  Shortcut,
+} from "@/lib/storage";
+import { X, Layout, Palette, Command, Info } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Settings2, Palette, Cloud, Database } from "lucide-react";
-import GeneralTab from "./GeneralTab";
-import AppearanceTab from "./AppearanceTab";
-import WeatherTab from "./WeatherTab";
-import DataTab from "./DataTab";
+import { useState } from "react";
+
+// Sub-components (we'll implement these next)
+import VisualsTab from "./VisualsTab";
+import LayoutTab from "./LayoutTab";
+import ShortcutsTab from "./ShortcutsTab";
 
 interface SettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
-  settings: any;
-  onSettingsChange: (settings: any) => void;
+  settings: AppSettings;
+  onSettingsChange: (settings: AppSettings) => void;
 }
 
-const tabs = [
-  { id: "General", label: "General", icon: Settings2 },
-  { id: "Appearance", label: "Appearance", icon: Palette },
-  { id: "Weather", label: "Weather", icon: Cloud },
-  { id: "Data", label: "Data", icon: Database },
-];
+type Tab = "visuals" | "layout" | "shortcuts";
 
-export default function SettingsModal({
+const SettingsModal = memo(function SettingsModal({
   isOpen,
   onClose,
   settings,
   onSettingsChange,
 }: SettingsModalProps) {
-  const [activeTab, setActiveTab] = useState("General");
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onClose();
-      }
-    };
-
-    document.addEventListener("keydown", handleEscape);
-    return () => document.removeEventListener("keydown", handleEscape);
-  }, [isOpen, onClose]);
-
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "unset";
-    }
-  }, [isOpen]);
+  const [activeTab, setActiveTab] = useState<Tab>("visuals");
 
   if (!isOpen) return null;
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.3 }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
-          onClick={onClose}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="settings-title"
-        >
-          {/* Backdrop - static blur for better performance */}
-          <div className="absolute inset-0 bg-black/50 backdrop-blur-md" />
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+      onClick={onClose}
+    >
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.95 }}
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-4xl h-[70vh] bg-zinc-900/95 border border-zinc-800/80 rounded-2xl shadow-2xl overflow-hidden text-zinc-100 flex shadow-black/50"
+      >
+        {/* Sidebar */}
+        <aside className="w-64 bg-zinc-950/50 border-r border-zinc-800/50 flex flex-col p-4">
+          <div className="mb-8 px-2">
+            <h2 className="font-semibold text-lg tracking-tight">
+              Zen Settings
+            </h2>
+            <p className="text-xs text-zinc-500">Customize your space</p>
+          </div>
 
-          {/* Modal Container */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            transition={{ duration: 0.15, ease: "easeOut" }}
-            className="relative w-full max-w-6xl h-[90vh] flex flex-col md:flex-row glass rounded-3xl overflow-hidden shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+          <nav className="flex-1 space-y-1">
+            <SidebarButton
+              active={activeTab === "visuals"}
+              onClick={() => setActiveTab("visuals")}
+              icon={<Palette size={18} />}
+              label="Visuals"
+            />
+            <SidebarButton
+              active={activeTab === "layout"}
+              onClick={() => setActiveTab("layout")}
+              icon={<Layout size={18} />}
+              label="Layout & Clock"
+            />
+            <SidebarButton
+              active={activeTab === "shortcuts"}
+              onClick={() => setActiveTab("shortcuts")}
+              icon={<Command size={18} />}
+              label="Shortcuts"
+            />
+          </nav>
+
+          <button
+            onClick={onClose}
+            className="mt-auto flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-red-500/10 hover:text-red-400 text-zinc-400 transition-colors text-sm font-medium"
           >
-            {/* Sidebar Navigation */}
-            <div className="w-full md:w-64 border-b md:border-b-0 md:border-r border-(--panel-border) bg-(--panel-bg) bg-opacity-30 p-6">
-              <div className="mb-8">
-                <div className="flex items-center justify-between md:justify-start gap-3 mb-2">
-                  <Settings2 className="h-6 w-6 text-(--accent) drop-shadow-md" />
-                  <h2
-                    id="settings-title"
-                    className="text-2xl font-bold text-(--text) tracking-tight"
-                  >
-                    Settings
-                  </h2>
-                  <button
-                    onClick={onClose}
-                    className="md:hidden ml-auto p-2 hover:bg-red-500/15 rounded-xl transition-colors"
-                    aria-label="Close settings"
-                  >
-                    <X className="h-5 w-5 text-red-500" />
-                  </button>
-                </div>
-                <p className="text-sm text-(--text-muted) font-medium">
-                  Customize your experience
-                </p>
-              </div>
+            <X size={18} />
+            Close
+          </button>
+        </aside>
 
-              {/* Tab Navigation */}
-              <nav className="flex md:flex-col gap-2 overflow-x-auto md:overflow-visible scrollbar-hide">
-                {tabs.map((tab) => {
-                  const Icon = tab.icon;
-                  const isActive = activeTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      onClick={() => setActiveTab(tab.id)}
-                      className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-left whitespace-nowrap ${
-                        isActive
-                          ? "bg-(--accent) text-white shadow-lg"
-                          : "text-(--text-muted) hover:text-(--text) hover:bg-white/5"
-                      }`}
-                    >
-                      <Icon
-                        className={`h-5 w-5 shrink-0 ${
-                          isActive ? "drop-shadow-md" : ""
-                        }`}
-                      />
-                      <span className="font-medium text-sm">{tab.label}</span>
-                    </button>
-                  );
-                })}
-              </nav>
-
-              {/* Close button for desktop */}
-              <button
-                onClick={onClose}
-                className="hidden md:flex items-center justify-center gap-2 w-full mt-8 px-4 py-3 glass rounded-xl hover:bg-opacity-70 transition-colors text-sm font-medium shadow-md"
+        {/* Content Area */}
+        <main className="flex-1 bg-zinc-900/30 relative overflow-hidden">
+          <div className="absolute inset-0 overflow-y-auto custom-scrollbar p-8">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeTab}
+                initial={{ opacity: 0, x: 10 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -10 }}
+                transition={{ duration: 0.2 }}
               >
-                <X className="h-4 w-4" />
-                Close
-              </button>
-            </div>
+                {activeTab === "visuals" && (
+                  <VisualsTab
+                    settings={settings.visuals}
+                    onChange={(s) =>
+                      onSettingsChange({ ...settings, visuals: s })
+                    }
+                  />
+                )}
+                {activeTab === "layout" && (
+                  <LayoutTab
+                    settings={settings.clock}
+                    onChange={(s) =>
+                      onSettingsChange({ ...settings, clock: s })
+                    }
+                  />
+                )}
+                {activeTab === "shortcuts" && (
+                  <ShortcutsTab
+                    shortcuts={settings.shortcuts || []}
+                    onChange={(s) =>
+                      onSettingsChange({ ...settings, shortcuts: s })
+                    }
+                  />
+                )}
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </main>
+      </motion.div>
+    </div>
+  );
+});
 
-            {/* Content Area */}
-            <div className="flex-1 flex flex-col overflow-hidden">
-              {/* Header - Desktop only */}
-              <div className="hidden md:flex items-center justify-between p-6 border-b border-(--panel-border)">
-                <div>
-                  <h3 className="text-xl font-semibold text-(--text)">
-                    {tabs.find((t) => t.id === activeTab)?.label}
-                  </h3>
-                  <p className="text-sm text-(--text-muted) mt-1">
-                    {activeTab === "General" &&
-                      "Configure your search and homepage behavior"}
-                    {activeTab === "Appearance" &&
-                      "Personalize themes, colors, and backgrounds"}
-                    {activeTab === "Weather" &&
-                      "Set up weather display preferences"}
-                    {activeTab === "Data" && "Manage your settings and data"}
-                  </p>
-                </div>
-                <button
-                  onClick={onClose}
-                  className="p-2.5 hover:bg-red-500/15 rounded-xl transition-colors"
-                  aria-label="Close settings"
-                >
-                  <X className="h-5 w-5 text-red-500" />
-                </button>
-              </div>
+export default SettingsModal;
 
-              {/* Tab Content */}
-              <div className="flex-1 overflow-y-auto overflow-x-hidden">
-                <div className="p-6 md:p-8">
-                  {activeTab === "General" && (
-                    <GeneralTab
-                      settings={settings}
-                      onSettingsChange={onSettingsChange}
-                    />
-                  )}
-                  {activeTab === "Appearance" && (
-                    <AppearanceTab
-                      settings={settings}
-                      onSettingsChange={onSettingsChange}
-                    />
-                  )}
-                  {activeTab === "Weather" && (
-                    <WeatherTab
-                      settings={settings}
-                      onSettingsChange={onSettingsChange}
-                    />
-                  )}
-                  {activeTab === "Data" && (
-                    <DataTab
-                      settings={settings}
-                      onSettingsChange={onSettingsChange}
-                    />
-                  )}
-                </div>
-              </div>
-
-              {/* Footer - Mobile only */}
-              <div className="md:hidden border-t border-(--panel-border) p-4 bg-(--panel-bg)/50">
-                <button
-                  onClick={onClose}
-                  className="w-full px-6 py-3 bg-(--accent) text-white rounded-xl font-medium shadow-lg hover:opacity-90 transition-opacity"
-                >
-                  Save & Close
-                </button>
-              </div>
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+function SidebarButton({ active, onClick, icon, label }: any) {
+  return (
+    <button
+      onClick={onClick}
+      className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${
+        active
+          ? "bg-zinc-800 text-white shadow-sm ring-1 ring-zinc-700"
+          : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50"
+      }`}
+    >
+      {icon}
+      {label}
+    </button>
   );
 }
