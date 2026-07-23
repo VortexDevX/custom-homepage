@@ -1,29 +1,34 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Roboto } from "next/font/google";
-import { ThemeProvider } from "next-themes";
+import { Fraunces, IBM_Plex_Mono, Manrope } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
+const display = Fraunces({
+  variable: "--font-display",
   subsets: ["latin"],
 });
 
-const roboto = Roboto({
-  weight: ["100", "300", "400", "500", "700", "900"],
-  variable: "--font-roboto",
+const body = Manrope({
+  variable: "--font-body",
+  subsets: ["latin"],
+});
+
+const mono = IBM_Plex_Mono({
+  variable: "--font-mono",
+  weight: ["400", "500"],
   subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
-  title: "Homepage",
+  title: "TabStart — Quiet command center",
   description:
-    "A clean, minimal homepage with search, weather, notes, and pinned sites",
-  keywords: ["homepage", "dashboard", "minimal", "productivity"],
-  authors: [{ name: "Custom Homepage" }],
+    "A local-first start page for search, quick links, focus, and custom backgrounds.",
+  applicationName: "TabStart",
+  keywords: ["start page", "new tab", "focus", "local-first", "productivity"],
+  authors: [{ name: "VortexDevX" }],
   openGraph: {
-    title: "Homepage",
+    title: "TabStart — Quiet command center",
     description:
-      "A clean, minimal homepage with search, weather, notes, and pinned sites",
+      "A local-first start page for search, quick links, focus, and custom backgrounds.",
     type: "website",
   },
 };
@@ -33,8 +38,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+    { media: "(prefers-color-scheme: light)", color: "#ece5d6" },
+    { media: "(prefers-color-scheme: dark)", color: "#171812" },
   ],
 };
 
@@ -45,21 +50,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <head>
-        <link rel="icon" href="/favicon.png" />
-      </head>
-      <body
-        className={`${inter.variable} ${roboto.variable} antialiased font-sans`}
-      >
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-accent focus:text-white focus:rounded-lg"
-        >
+      <body className={`${display.variable} ${body.variable} ${mono.variable}`}>
+        <a href="#main-content" className="skip-link">
           Skip to main content
         </a>
-        <ThemeProvider attribute="data-theme" defaultTheme="light">
-          {children}
-        </ThemeProvider>
+        {children}
       </body>
     </html>
   );

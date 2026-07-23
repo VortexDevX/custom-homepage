@@ -1,37 +1,46 @@
 import { set, get, del } from "idb-keyval";
 
 export const DB_KEYS = {
-  BACKGROUND_MEDIA: "custom-bg-media",
+  BACKGROUND_MEDIA: "tabstart-background-media",
 };
 
-/**
- * Saves a file blob to IndexedDB and returns a success boolean.
- */
-export async function saveMedia(file: File | Blob): Promise<boolean> {
-  try {
-    await set(DB_KEYS.BACKGROUND_MEDIA, file);
-    return true;
-  } catch (error) {
-    console.error("Failed to save media to DB:", error);
-    return false;
-  }
+export interface StoredMedia {
+  blob: Blob;
+  name: string;
+  type: string;
+  size: number;
+  updatedAt: number;
 }
 
-/**
- * Retrieves the stored media blob from IndexedDB.
- */
-export async function getMedia(): Promise<Blob | undefined> {
-  try {
-    return await get(DB_KEYS.BACKGROUND_MEDIA);
-  } catch (error) {
-    console.error("Failed to get media from DB:", error);
-    return undefined;
-  }
+export async function saveMedia(file: File): Promise<StoredMedia> {
+  const media: StoredMedia = {
+    blob: file,
+    name: file.name,
+    type: file.type,
+    size: file.size,
+    updatedAt: Date.now(),
+  };
+  await set(DB_KEYS.BACKGROUND_MEDIA, media);
+  return media;
 }
 
-/**
- * Clears the stored media from IndexedDB.
- */
+export async function getMedia(): Promise<StoredMedia | undefined> {
+  const stored = await get<StoredMedia | Blob>(DB_KEYS.BACKGROUND_MEDIA);
+  if (!stored) return undefined;
+
+  if (stored instanceof Blob) {
+    return {
+      blob: stored,
+      name: "Migrated background",
+      type: stored.type,
+      size: stored.size,
+      updatedAt: Date.now(),
+    };
+  }
+
+  return stored;
+}
+
 export async function clearMedia(): Promise<void> {
   await del(DB_KEYS.BACKGROUND_MEDIA);
 }

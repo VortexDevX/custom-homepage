@@ -1,0 +1,2216 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Interactive TabStart 2 redesign concept: a quiet new tab that becomes a command center when asked."
+    />
+    <title>TabStart 2 — Quiet Command Center</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..700&family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #171812;
+        --ink-raised: #202218;
+        --ink-soft: #2b2e22;
+        --paper: #f1ebdd;
+        --paper-muted: #aaa99d;
+        --paper-faint: #74766c;
+        --lichen: #d7ff64;
+        --lichen-ink: #20280b;
+        --rust: #d46b4d;
+        --line: rgba(241, 235, 221, 0.16);
+        --line-strong: rgba(241, 235, 221, 0.34);
+        --shadow: 0 28px 90px rgba(0, 0, 0, 0.34);
+        --radius-sm: 6px;
+        --radius-md: 12px;
+        --radius-lg: 24px;
+        --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+        --display: "Fraunces", Georgia, serif;
+        --body: "Manrope", sans-serif;
+        --mono: "IBM Plex Mono", monospace;
+      }
+
+      [data-theme="paper"] {
+        color-scheme: light;
+        --ink: #ece5d6;
+        --ink-raised: #f7f0e2;
+        --ink-soft: #ded5c4;
+        --paper: #1c1d17;
+        --paper-muted: #686b61;
+        --paper-faint: #8c8d84;
+        --lichen: #687d20;
+        --lichen-ink: #f7f7e8;
+        --rust: #a94731;
+        --line: rgba(28, 29, 23, 0.14);
+        --line-strong: rgba(28, 29, 23, 0.34);
+        --shadow: 0 28px 80px rgba(71, 62, 43, 0.16);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        min-width: 320px;
+        background: var(--ink);
+      }
+
+      body {
+        min-height: 100dvh;
+        margin: 0;
+        overflow-x: hidden;
+        background:
+          radial-gradient(
+            circle at 78% 8%,
+            color-mix(in srgb, var(--lichen) 7%, transparent),
+            transparent 24rem
+          ),
+          linear-gradient(110deg, var(--ink), var(--ink) 62%, var(--ink-raised));
+        color: var(--paper);
+        font-family: var(--body);
+        transition:
+          background 280ms var(--ease),
+          color 280ms var(--ease);
+      }
+
+      body::before {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        pointer-events: none;
+        opacity: 0.13;
+        content: "";
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.23'/%3E%3C/svg%3E");
+        mix-blend-mode: soft-light;
+      }
+
+      button,
+      input {
+        font: inherit;
+      }
+
+      button,
+      a,
+      input {
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      button {
+        color: inherit;
+      }
+
+      button,
+      a {
+        touch-action: manipulation;
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--lichen);
+        outline-offset: 4px;
+      }
+
+      ::selection {
+        background: var(--lichen);
+        color: var(--lichen-ink);
+      }
+
+      .skip-link {
+        position: fixed;
+        top: 12px;
+        left: 12px;
+        z-index: 100;
+        padding: 10px 14px;
+        border-radius: var(--radius-sm);
+        background: var(--lichen);
+        color: var(--lichen-ink);
+        font-weight: 700;
+        transform: translateY(-160%);
+      }
+
+      .skip-link:focus {
+        transform: translateY(0);
+      }
+
+      .app {
+        position: relative;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        min-height: 100dvh;
+        isolation: isolate;
+      }
+
+      .topbar,
+      .stage,
+      .statusbar {
+        width: min(100% - 48px, 1500px);
+        margin-inline: auto;
+      }
+
+      .topbar {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        min-height: 88px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        color: var(--paper);
+        text-decoration: none;
+      }
+
+      .brand-mark {
+        display: grid;
+        width: 31px;
+        height: 31px;
+        place-items: center;
+        border: 1px solid var(--line-strong);
+        border-radius: 50%;
+        color: var(--lichen);
+        font-family: var(--display);
+        font-size: 20px;
+        font-style: italic;
+      }
+
+      .brand-name {
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .mode-switch {
+        display: flex;
+        gap: 4px;
+        padding: 4px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: color-mix(in srgb, var(--ink-raised) 72%, transparent);
+      }
+
+      .mode-button,
+      .text-button,
+      .icon-button {
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+      }
+
+      .mode-button {
+        min-height: 34px;
+        padding: 0 14px;
+        border-radius: 6px;
+        color: var(--paper-muted);
+        font-size: 12px;
+        font-weight: 700;
+        transition:
+          background 160ms var(--ease),
+          color 160ms var(--ease);
+      }
+
+      .mode-button[aria-pressed="true"] {
+        background: var(--paper);
+        color: var(--ink);
+      }
+
+      .top-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+
+      .text-button,
+      .icon-button {
+        min-height: 42px;
+        border: 1px solid transparent;
+        border-radius: 9px;
+        color: var(--paper-muted);
+        font-size: 12px;
+        font-weight: 700;
+        transition:
+          border-color 160ms var(--ease),
+          color 160ms var(--ease),
+          transform 120ms var(--ease);
+      }
+
+      .text-button {
+        padding: 0 14px;
+      }
+
+      .icon-button {
+        display: grid;
+        width: 42px;
+        place-items: center;
+        font-family: var(--mono);
+      }
+
+      .text-button:hover,
+      .icon-button:hover {
+        border-color: var(--line-strong);
+        color: var(--paper);
+      }
+
+      .text-button:active,
+      .icon-button:active,
+      .mode-button:active {
+        transform: translateY(1px) scale(0.98);
+      }
+
+      .stage {
+        display: grid;
+        grid-template-columns: minmax(0, 0.78fr) minmax(540px, 1.22fr);
+        gap: clamp(48px, 8vw, 140px);
+        align-items: center;
+        padding-block: clamp(54px, 8vh, 110px);
+      }
+
+      .time-field {
+        align-self: stretch;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-width: 0;
+      }
+
+      .eyebrow {
+        margin: 0 0 20px;
+        color: var(--paper-muted);
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .clock {
+        display: flex;
+        align-items: baseline;
+        margin: 0;
+        font-family: var(--display);
+        font-size: clamp(94px, 12vw, 196px);
+        font-variation-settings: "opsz" 110;
+        font-weight: 420;
+        letter-spacing: -0.075em;
+        line-height: 0.73;
+        white-space: nowrap;
+      }
+
+      .seconds {
+        margin-left: 18px;
+        color: var(--paper-faint);
+        font-family: var(--mono);
+        font-size: clamp(18px, 2vw, 26px);
+        letter-spacing: -0.05em;
+      }
+
+      .seconds[hidden] {
+        display: none;
+      }
+
+      .dayline-wrap {
+        position: relative;
+        margin-top: clamp(42px, 7vh, 72px);
+        padding-top: 20px;
+      }
+
+      .dayline {
+        position: relative;
+        height: 1px;
+        background: var(--line-strong);
+      }
+
+      .dayline-fill {
+        position: absolute;
+        inset: -1px auto auto 0;
+        width: 38%;
+        height: 3px;
+        background: var(--lichen);
+        transition: width 800ms var(--ease);
+      }
+
+      .dayline-fill::after {
+        position: absolute;
+        top: 50%;
+        right: -6px;
+        width: 11px;
+        height: 11px;
+        border: 3px solid var(--ink);
+        border-radius: 50%;
+        background: var(--lichen);
+        content: "";
+        transform: translateY(-50%);
+        box-shadow: 0 0 0 1px var(--lichen);
+      }
+
+      .dayline-labels {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 12px;
+        color: var(--paper-faint);
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .dayline-progress {
+        color: var(--paper-muted);
+      }
+
+      .quiet-note {
+        max-width: 410px;
+        margin: 30px 0 0;
+        color: var(--paper-muted);
+        font-family: var(--display);
+        font-size: clamp(20px, 2vw, 28px);
+        font-style: italic;
+        font-weight: 350;
+        line-height: 1.35;
+        text-wrap: balance;
+      }
+
+      .command-field {
+        min-width: 0;
+      }
+
+      .command-intro {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 28px;
+        margin-bottom: 22px;
+      }
+
+      .command-title {
+        max-width: 600px;
+        margin: 0;
+        font-family: var(--display);
+        font-size: clamp(38px, 4.1vw, 66px);
+        font-weight: 420;
+        letter-spacing: -0.045em;
+        line-height: 0.98;
+        text-wrap: balance;
+      }
+
+      .command-caption {
+        flex: 0 0 125px;
+        margin: 0 0 4px;
+        color: var(--paper-faint);
+        font-size: 11px;
+        line-height: 1.5;
+      }
+
+      .search-shell {
+        position: relative;
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        min-height: 76px;
+        border: 1px solid var(--line-strong);
+        border-radius: var(--radius-md);
+        background: color-mix(in srgb, var(--ink-raised) 82%, transparent);
+        box-shadow: 0 18px 54px rgba(0, 0, 0, 0.13);
+        transition:
+          border-color 160ms var(--ease),
+          transform 160ms var(--ease);
+      }
+
+      .search-shell:focus-within {
+        border-color: var(--lichen);
+        transform: translateY(-2px);
+      }
+
+      .provider {
+        margin-left: 18px;
+        padding: 8px 10px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius-sm);
+        color: var(--paper-muted);
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      .search-input {
+        min-width: 0;
+        height: 74px;
+        padding: 0 18px;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        color: var(--paper);
+        font-size: clamp(16px, 1.5vw, 20px);
+      }
+
+      .search-input::placeholder {
+        color: var(--paper-faint);
+      }
+
+      .keycap {
+        display: inline-grid;
+        min-width: 31px;
+        height: 31px;
+        margin-right: 20px;
+        place-items: center;
+        border: 1px solid var(--line-strong);
+        border-bottom-width: 2px;
+        border-radius: var(--radius-sm);
+        color: var(--paper-muted);
+        font-family: var(--mono);
+        font-size: 12px;
+      }
+
+      .quick-links {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 8px;
+        margin-top: 12px;
+      }
+
+      .quick-link {
+        display: flex;
+        min-width: 0;
+        min-height: 58px;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border: 1px solid transparent;
+        border-radius: 9px;
+        color: var(--paper-muted);
+        text-decoration: none;
+        transition:
+          border-color 150ms var(--ease),
+          background 150ms var(--ease),
+          color 150ms var(--ease),
+          transform 150ms var(--ease);
+      }
+
+      .quick-link:hover {
+        border-color: var(--line);
+        background: color-mix(in srgb, var(--ink-raised) 74%, transparent);
+        color: var(--paper);
+        transform: translateY(-2px);
+      }
+
+      .link-mark {
+        display: grid;
+        flex: 0 0 30px;
+        width: 30px;
+        height: 30px;
+        place-items: center;
+        border-radius: 8px;
+        background: var(--ink-soft);
+        color: var(--paper);
+        font-family: var(--display);
+        font-size: 16px;
+        font-style: italic;
+      }
+
+      .quick-link:last-child .link-mark {
+        border: 1px dashed var(--line-strong);
+        background: transparent;
+        color: var(--lichen);
+        font-family: var(--mono);
+        font-style: normal;
+      }
+
+      .link-copy {
+        min-width: 0;
+      }
+
+      .link-name,
+      .link-key {
+        display: block;
+      }
+
+      .link-name {
+        overflow: hidden;
+        font-size: 11px;
+        font-weight: 700;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .link-key {
+        margin-top: 2px;
+        color: var(--paper-faint);
+        font-family: var(--mono);
+        font-size: 8px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .work-shelf {
+        display: grid;
+        grid-template-columns: 1.08fr 0.92fr;
+        gap: 12px;
+        margin-top: 28px;
+      }
+
+      .work-card {
+        min-width: 0;
+        min-height: 190px;
+        padding: 20px;
+        border-top: 1px solid var(--line-strong);
+        background: linear-gradient(
+          180deg,
+          color-mix(in srgb, var(--ink-raised) 68%, transparent),
+          transparent
+        );
+      }
+
+      .card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 19px;
+      }
+
+      .card-label,
+      .card-meta {
+        margin: 0;
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+      }
+
+      .card-label {
+        color: var(--paper-muted);
+      }
+
+      .card-meta {
+        color: var(--paper-faint);
+      }
+
+      .intention-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+      }
+
+      .intention-check {
+        display: grid;
+        flex: 0 0 23px;
+        width: 23px;
+        height: 23px;
+        margin-top: 4px;
+        place-items: center;
+        border: 1px solid var(--line-strong);
+        border-radius: 50%;
+        background: transparent;
+        cursor: pointer;
+      }
+
+      .intention-check[aria-pressed="true"] {
+        border-color: var(--lichen);
+        background: var(--lichen);
+        color: var(--lichen-ink);
+      }
+
+      .intention-check span {
+        opacity: 0;
+      }
+
+      .intention-check[aria-pressed="true"] span {
+        opacity: 1;
+      }
+
+      .intention-input {
+        width: 100%;
+        padding: 0;
+        border: 0;
+        border-bottom: 1px solid transparent;
+        outline: 0;
+        background: transparent;
+        color: var(--paper);
+        font-family: var(--display);
+        font-size: clamp(20px, 2vw, 27px);
+        font-weight: 410;
+        line-height: 1.2;
+      }
+
+      .intention-input:focus {
+        border-bottom-color: var(--lichen);
+      }
+
+      .intention-input.done {
+        color: var(--paper-faint);
+        text-decoration: line-through;
+      }
+
+      .timer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        margin-top: 24px;
+        padding-top: 15px;
+        border-top: 1px solid var(--line);
+      }
+
+      .timer-readout {
+        color: var(--paper);
+        font-family: var(--mono);
+        font-size: 19px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .timer-controls {
+        display: flex;
+        gap: 6px;
+      }
+
+      .timer-button {
+        min-height: 33px;
+        padding: 0 11px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius-sm);
+        background: transparent;
+        color: var(--paper-muted);
+        cursor: pointer;
+        font-size: 10px;
+        font-weight: 700;
+      }
+
+      .timer-button.primary {
+        border-color: var(--lichen);
+        background: var(--lichen);
+        color: var(--lichen-ink);
+      }
+
+      .return-list {
+        display: grid;
+        gap: 6px;
+      }
+
+      .return-item {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        min-height: 40px;
+        padding: 7px 8px;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        color: var(--paper-muted);
+        cursor: pointer;
+        text-align: left;
+      }
+
+      .return-item:hover {
+        background: var(--ink-soft);
+        color: var(--paper);
+      }
+
+      .return-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--paper-faint);
+      }
+
+      .return-copy {
+        min-width: 0;
+      }
+
+      .return-name,
+      .return-host {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .return-name {
+        font-size: 11px;
+        font-weight: 700;
+      }
+
+      .return-host,
+      .return-time {
+        color: var(--paper-faint);
+        font-family: var(--mono);
+        font-size: 8px;
+      }
+
+      .statusbar {
+        display: flex;
+        min-height: 58px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        border-top: 1px solid var(--line);
+        color: var(--paper-faint);
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .status-cluster {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+
+      .live-dot {
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        margin-right: 7px;
+        border-radius: 50%;
+        background: var(--lichen);
+        box-shadow: 0 0 0 4px color-mix(in srgb, var(--lichen) 12%, transparent);
+      }
+
+      body.quiet .command-field {
+        display: flex;
+        min-height: 420px;
+        align-items: center;
+        justify-content: center;
+      }
+
+      body.quiet .command-intro,
+      body.quiet .search-form,
+      body.quiet .quick-links,
+      body.quiet .work-shelf {
+        display: none;
+      }
+
+      body.quiet .command-field::after {
+        max-width: 440px;
+        color: var(--paper-faint);
+        content: "Press / when you need the web. Until then, keep the room quiet.";
+        font-family: var(--display);
+        font-size: clamp(25px, 3vw, 42px);
+        font-style: italic;
+        font-weight: 350;
+        line-height: 1.22;
+        text-align: center;
+        text-wrap: balance;
+      }
+
+      .backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        border: 0;
+        background: rgba(10, 10, 7, 0.62);
+        backdrop-filter: blur(9px);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 180ms var(--ease);
+      }
+
+      .backdrop.visible {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .settings-panel {
+        position: fixed;
+        top: 0;
+        right: 0;
+        z-index: 50;
+        width: min(540px, 100%);
+        height: 100dvh;
+        overflow-y: auto;
+        padding: 24px clamp(24px, 4vw, 48px) 48px;
+        border-left: 1px solid var(--line-strong);
+        background: var(--ink-raised);
+        box-shadow: var(--shadow);
+        transform: translateX(104%);
+        transition: transform 240ms var(--ease);
+      }
+
+      .settings-panel.open {
+        transform: translateX(0);
+      }
+
+      .panel-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 56px;
+        margin-bottom: 42px;
+      }
+
+      .panel-kicker {
+        margin: 0 0 7px;
+        color: var(--paper-faint);
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      .panel-title {
+        margin: 0;
+        font-family: var(--display);
+        font-size: 40px;
+        font-weight: 420;
+        letter-spacing: -0.04em;
+      }
+
+      .setting-group {
+        padding: 26px 0;
+        border-top: 1px solid var(--line);
+      }
+
+      .setting-heading {
+        margin: 0 0 18px;
+        color: var(--paper-muted);
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .swatches {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 9px;
+      }
+
+      .swatch {
+        display: flex;
+        min-height: 74px;
+        align-items: flex-end;
+        justify-content: space-between;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        cursor: pointer;
+        font-size: 10px;
+        font-weight: 700;
+      }
+
+      .swatch[data-set-theme="dusk"] {
+        background: #171812;
+        color: #f1ebdd;
+      }
+
+      .swatch[data-set-theme="paper"] {
+        background: #ece5d6;
+        color: #1c1d17;
+      }
+
+      .setting-row {
+        display: flex;
+        min-height: 52px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+      }
+
+      .setting-copy strong,
+      .setting-copy span {
+        display: block;
+      }
+
+      .setting-copy strong {
+        font-size: 12px;
+      }
+
+      .setting-copy span {
+        margin-top: 3px;
+        color: var(--paper-faint);
+        font-size: 10px;
+      }
+
+      .switch {
+        position: relative;
+        width: 42px;
+        height: 24px;
+        flex: 0 0 42px;
+      }
+
+      .switch input {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+      }
+
+      .switch-track {
+        position: absolute;
+        inset: 0;
+        border: 1px solid var(--line-strong);
+        border-radius: 20px;
+        background: var(--ink);
+        cursor: pointer;
+      }
+
+      .switch-track::after {
+        position: absolute;
+        top: 4px;
+        left: 4px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--paper-faint);
+        content: "";
+        transition:
+          transform 160ms var(--ease),
+          background 160ms var(--ease);
+      }
+
+      .switch input:checked + .switch-track {
+        border-color: var(--lichen);
+      }
+
+      .switch input:checked + .switch-track::after {
+        background: var(--lichen);
+        transform: translateX(18px);
+      }
+
+      .switch input:focus-visible + .switch-track {
+        outline: 2px solid var(--lichen);
+        outline-offset: 3px;
+      }
+
+      .permission-card {
+        padding: 16px;
+        border: 1px dashed var(--line-strong);
+        border-radius: var(--radius-md);
+        color: var(--paper-muted);
+        font-size: 11px;
+        line-height: 1.55;
+      }
+
+      .permission-card strong {
+        color: var(--paper);
+      }
+
+      .palette {
+        position: fixed;
+        top: 13vh;
+        left: 50%;
+        z-index: 60;
+        width: min(700px, calc(100% - 32px));
+        overflow: hidden;
+        border: 1px solid var(--line-strong);
+        border-radius: var(--radius-lg);
+        background: var(--ink-raised);
+        box-shadow: var(--shadow);
+        opacity: 0;
+        pointer-events: none;
+        transform: translate(-50%, -12px) scale(0.98);
+        transition:
+          opacity 180ms var(--ease),
+          transform 180ms var(--ease);
+      }
+
+      .palette.open {
+        opacity: 1;
+        pointer-events: auto;
+        transform: translate(-50%, 0) scale(1);
+      }
+
+      .palette-search {
+        width: 100%;
+        min-height: 82px;
+        padding: 0 26px;
+        border: 0;
+        border-bottom: 1px solid var(--line);
+        outline: 0;
+        background: transparent;
+        color: var(--paper);
+        font-family: var(--display);
+        font-size: 25px;
+      }
+
+      .palette-list {
+        display: grid;
+        gap: 5px;
+        max-height: 420px;
+        margin: 0;
+        padding: 10px;
+        overflow-y: auto;
+        list-style: none;
+      }
+
+      .palette-command {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 14px;
+        width: 100%;
+        min-height: 57px;
+        padding: 8px 12px;
+        border: 0;
+        border-radius: 9px;
+        background: transparent;
+        color: var(--paper-muted);
+        cursor: pointer;
+        text-align: left;
+      }
+
+      .palette-command:hover,
+      .palette-command:focus-visible {
+        background: var(--ink-soft);
+        color: var(--paper);
+      }
+
+      .command-glyph {
+        display: grid;
+        width: 34px;
+        height: 34px;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        color: var(--lichen);
+        font-family: var(--mono);
+        font-size: 12px;
+      }
+
+      .command-name {
+        display: block;
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .command-description {
+        display: block;
+        margin-top: 2px;
+        color: var(--paper-faint);
+        font-size: 9px;
+      }
+
+      .palette-empty {
+        padding: 34px;
+        color: var(--paper-faint);
+        font-family: var(--display);
+        font-style: italic;
+        text-align: center;
+      }
+
+      .toast {
+        position: fixed;
+        right: 24px;
+        bottom: 24px;
+        z-index: 80;
+        max-width: min(360px, calc(100% - 48px));
+        padding: 13px 16px;
+        border: 1px solid var(--line-strong);
+        border-radius: 9px;
+        background: var(--paper);
+        color: var(--ink);
+        box-shadow: var(--shadow);
+        font-size: 11px;
+        font-weight: 700;
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(12px);
+        transition:
+          opacity 160ms var(--ease),
+          transform 160ms var(--ease);
+      }
+
+      .toast.show {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      @media (max-width: 1060px) {
+        .stage {
+          grid-template-columns: 1fr;
+          gap: 70px;
+          padding-block: 56px 78px;
+        }
+
+        .time-field {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) minmax(300px, 0.68fr);
+          column-gap: 56px;
+          align-items: end;
+        }
+
+        .time-field .eyebrow,
+        .time-field .clock {
+          grid-column: 1;
+        }
+
+        .dayline-wrap,
+        .quiet-note {
+          grid-column: 2;
+        }
+
+        .dayline-wrap {
+          grid-row: 1 / span 2;
+          align-self: center;
+          margin-top: 0;
+        }
+
+        .quiet-note {
+          margin-top: 20px;
+        }
+
+        body.quiet .command-field {
+          display: none;
+        }
+      }
+
+      @media (max-width: 720px) {
+        .topbar,
+        .stage,
+        .statusbar {
+          width: min(100% - 28px, 1500px);
+        }
+
+        .topbar {
+          grid-template-columns: 1fr auto;
+          min-height: 70px;
+        }
+
+        .mode-switch {
+          display: none;
+        }
+
+        .top-actions .text-button {
+          display: none;
+        }
+
+        .stage {
+          gap: 52px;
+          padding-block: 46px 54px;
+        }
+
+        .time-field {
+          display: flex;
+          align-items: stretch;
+        }
+
+        .clock {
+          font-size: clamp(76px, 25vw, 110px);
+        }
+
+        .seconds {
+          font-size: 16px;
+        }
+
+        .dayline-wrap {
+          align-self: stretch;
+          margin-top: 40px;
+        }
+
+        .quiet-note {
+          margin-top: 25px;
+          font-size: 21px;
+        }
+
+        .command-intro {
+          align-items: flex-start;
+          flex-direction: column;
+          margin-bottom: 18px;
+        }
+
+        .command-title {
+          font-size: clamp(38px, 12vw, 54px);
+        }
+
+        .command-caption {
+          display: none;
+        }
+
+        .search-shell {
+          grid-template-columns: 1fr auto;
+          min-height: 65px;
+        }
+
+        .provider {
+          display: none;
+        }
+
+        .search-input {
+          height: 63px;
+          padding-left: 16px;
+        }
+
+        .keycap {
+          margin-right: 14px;
+        }
+
+        .quick-links {
+          display: flex;
+          margin-inline: -14px;
+          padding: 0 14px 8px;
+          overflow-x: auto;
+          scrollbar-width: none;
+        }
+
+        .quick-links::-webkit-scrollbar {
+          display: none;
+        }
+
+        .quick-link {
+          flex: 0 0 116px;
+        }
+
+        .work-shelf {
+          grid-template-columns: 1fr;
+          margin-top: 22px;
+        }
+
+        .work-card {
+          min-height: auto;
+          padding-inline: 8px;
+        }
+
+        .statusbar {
+          align-items: flex-start;
+          flex-direction: column;
+          justify-content: center;
+          padding-block: 17px;
+        }
+
+        .status-cluster:last-child {
+          display: none;
+        }
+
+        .settings-panel {
+          top: auto;
+          bottom: 0;
+          width: 100%;
+          height: min(88dvh, 760px);
+          border-top: 1px solid var(--line-strong);
+          border-left: 0;
+          border-radius: 24px 24px 0 0;
+          transform: translateY(104%);
+        }
+
+        .settings-panel.open {
+          transform: translateY(0);
+        }
+
+        .palette {
+          top: 8px;
+          width: calc(100% - 16px);
+          border-radius: 18px;
+        }
+
+        .palette-search {
+          min-height: 72px;
+          padding-inline: 20px;
+          font-size: 21px;
+        }
+
+        .palette-list {
+          max-height: calc(100dvh - 110px);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to command center</a>
+
+    <div class="app" id="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="TabStart home">
+          <span class="brand-mark" aria-hidden="true">T</span>
+          <span class="brand-name">TabStart / Field 02</span>
+        </a>
+
+        <div class="mode-switch" aria-label="Display mode">
+          <button
+            class="mode-button"
+            type="button"
+            data-mode="quiet"
+            aria-pressed="false"
+          >
+            Quiet
+          </button>
+          <button
+            class="mode-button"
+            type="button"
+            data-mode="command"
+            aria-pressed="true"
+          >
+            Command
+          </button>
+        </div>
+
+        <div class="top-actions">
+          <button
+            class="text-button"
+            type="button"
+            id="open-palette"
+            aria-label="Open command palette"
+          >
+            Command <span aria-hidden="true">/</span>
+          </button>
+          <button
+            class="icon-button"
+            type="button"
+            id="open-settings"
+            aria-label="Open settings"
+            title="Settings"
+          >
+            <span aria-hidden="true">◎</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="stage" id="main-content">
+        <section class="time-field" aria-labelledby="date-label">
+          <p class="eyebrow" id="date-label">Thursday · 23 July · week 30</p>
+          <p class="clock" aria-live="off">
+            <span id="clock-hours">09:31</span>
+            <span class="seconds" id="clock-seconds">42</span>
+          </p>
+
+          <div class="dayline-wrap" aria-label="Day progress">
+            <div class="dayline" aria-hidden="true">
+              <span class="dayline-fill" id="dayline-fill"></span>
+            </div>
+            <div class="dayline-labels">
+              <span>00:00</span>
+              <span class="dayline-progress" id="dayline-progress">39% of day</span>
+              <span>24:00</span>
+            </div>
+          </div>
+
+          <p class="quiet-note" id="greeting">
+            Morning has room left. Choose the next move deliberately.
+          </p>
+        </section>
+
+        <section class="command-field" aria-labelledby="command-title">
+          <div class="command-intro">
+            <h1 class="command-title" id="command-title">
+              What are you here to do?
+            </h1>
+            <p class="command-caption">
+              Search, open, restore, or capture without turning this page into a
+              feed.
+            </p>
+          </div>
+
+          <form class="search-form" id="search-form" role="search">
+            <div class="search-shell">
+              <span class="provider" aria-hidden="true">Web / Google</span>
+              <label class="sr-only" for="search-input">
+                Search the web or enter a URL
+              </label>
+              <input
+                class="search-input"
+                id="search-input"
+                name="query"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="Search, paste a URL, or type a command…"
+              />
+              <span class="keycap" aria-hidden="true">/</span>
+            </div>
+          </form>
+
+          <nav class="quick-links" aria-label="Quick links">
+            <a class="quick-link" href="https://github.com" target="_blank" rel="noreferrer">
+              <span class="link-mark" aria-hidden="true">G</span>
+              <span class="link-copy">
+                <span class="link-name">GitHub</span>
+                <span class="link-key">Alt G</span>
+              </span>
+            </a>
+            <a class="quick-link" href="https://mail.google.com" target="_blank" rel="noreferrer">
+              <span class="link-mark" aria-hidden="true">M</span>
+              <span class="link-copy">
+                <span class="link-name">Mail</span>
+                <span class="link-key">Alt M</span>
+              </span>
+            </a>
+            <a class="quick-link" href="https://calendar.google.com" target="_blank" rel="noreferrer">
+              <span class="link-mark" aria-hidden="true">C</span>
+              <span class="link-copy">
+                <span class="link-name">Calendar</span>
+                <span class="link-key">Alt C</span>
+              </span>
+            </a>
+            <a class="quick-link" href="https://drive.google.com" target="_blank" rel="noreferrer">
+              <span class="link-mark" aria-hidden="true">D</span>
+              <span class="link-copy">
+                <span class="link-name">Drive</span>
+                <span class="link-key">Alt D</span>
+              </span>
+            </a>
+            <a class="quick-link" href="#new-link" id="add-link">
+              <span class="link-mark" aria-hidden="true">+</span>
+              <span class="link-copy">
+                <span class="link-name">New link</span>
+                <span class="link-key">Local</span>
+              </span>
+            </a>
+          </nav>
+
+          <div class="work-shelf">
+            <article class="work-card">
+              <div class="card-head">
+                <p class="card-label">Today / one thing</p>
+                <p class="card-meta" id="intention-state">Open</p>
+              </div>
+              <div class="intention-row">
+                <button
+                  class="intention-check"
+                  id="intention-check"
+                  type="button"
+                  aria-label="Mark daily intention complete"
+                  aria-pressed="false"
+                >
+                  <span aria-hidden="true">✓</span>
+                </button>
+                <label class="sr-only" for="intention-input">Daily intention</label>
+                <input
+                  class="intention-input"
+                  id="intention-input"
+                  value="Finish the redesign brief"
+                />
+              </div>
+              <div class="timer">
+                <span class="timer-readout" id="timer-readout">25:00</span>
+                <div class="timer-controls">
+                  <button
+                    class="timer-button primary"
+                    id="timer-toggle"
+                    type="button"
+                  >
+                    Start focus
+                  </button>
+                  <button class="timer-button" id="timer-reset" type="button">
+                    Reset
+                  </button>
+                </div>
+              </div>
+            </article>
+
+            <article class="work-card">
+              <div class="card-head">
+                <p class="card-label">Return to</p>
+                <p class="card-meta">Optional sessions</p>
+              </div>
+              <div class="return-list">
+                <button class="return-item" type="button" data-return="design">
+                  <span class="return-dot" aria-hidden="true"></span>
+                  <span class="return-copy">
+                    <span class="return-name">Design systems field notes</span>
+                    <span class="return-host">figma.com</span>
+                  </span>
+                  <span class="return-time">8m</span>
+                </button>
+                <button class="return-item" type="button" data-return="docs">
+                  <span class="return-dot" aria-hidden="true"></span>
+                  <span class="return-copy">
+                    <span class="return-name">Extension storage reference</span>
+                    <span class="return-host">developer.chrome.com</span>
+                  </span>
+                  <span class="return-time">19m</span>
+                </button>
+                <button class="return-item" type="button" data-return="repo">
+                  <span class="return-dot" aria-hidden="true"></span>
+                  <span class="return-copy">
+                    <span class="return-name">CustomHomePage repository</span>
+                    <span class="return-host">github.com</span>
+                  </span>
+                  <span class="return-time">1h</span>
+                </button>
+              </div>
+            </article>
+          </div>
+        </section>
+      </main>
+
+      <footer class="statusbar">
+        <div class="status-cluster">
+          <span><span class="live-dot" aria-hidden="true"></span>Local first</span>
+          <span id="weather-status">28° · light cloud · cached 12m</span>
+        </div>
+        <div class="status-cluster">
+          <span>Core works offline</span>
+          <span>No account</span>
+          <span>No feed</span>
+        </div>
+      </footer>
+    </div>
+
+    <button
+      class="backdrop"
+      id="backdrop"
+      type="button"
+      aria-label="Close open panel"
+      tabindex="-1"
+    ></button>
+
+    <aside
+      class="settings-panel"
+      id="settings-panel"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="settings-title"
+      aria-hidden="true"
+    >
+      <div class="panel-head">
+        <div>
+          <p class="panel-kicker">Local preferences</p>
+          <h2 class="panel-title" id="settings-title">Shape the room</h2>
+        </div>
+        <button
+          class="icon-button"
+          id="close-settings"
+          type="button"
+          aria-label="Close settings"
+        >
+          <span aria-hidden="true">×</span>
+        </button>
+      </div>
+
+      <section class="setting-group" aria-labelledby="appearance-heading">
+        <h3 class="setting-heading" id="appearance-heading">Appearance</h3>
+        <div class="swatches">
+          <button class="swatch" type="button" data-set-theme="dusk">
+            <span>Field dusk</span>
+            <span aria-hidden="true">●</span>
+          </button>
+          <button class="swatch" type="button" data-set-theme="paper">
+            <span>Morning paper</span>
+            <span aria-hidden="true">○</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="setting-group" aria-labelledby="time-heading">
+        <h3 class="setting-heading" id="time-heading">Time and place</h3>
+        <div class="setting-row">
+          <div class="setting-copy">
+            <strong>Show seconds</strong>
+            <span>Keep minute-only view calm by default</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="seconds-toggle" checked />
+            <span class="switch-track" aria-hidden="true"></span>
+            <span class="sr-only">Show seconds</span>
+          </label>
+        </div>
+        <div class="setting-row">
+          <div class="setting-copy">
+            <strong>Weather status</strong>
+            <span>Prototype uses sample cached data</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="weather-toggle" checked />
+            <span class="switch-track" aria-hidden="true"></span>
+            <span class="sr-only">Show weather status</span>
+          </label>
+        </div>
+      </section>
+
+      <section class="setting-group" aria-labelledby="mode-heading">
+        <h3 class="setting-heading" id="mode-heading">Default state</h3>
+        <div class="setting-row">
+          <div class="setting-copy">
+            <strong>Open in Quiet mode</strong>
+            <span>Command tools stay one keypress away</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="quiet-toggle" />
+            <span class="switch-track" aria-hidden="true"></span>
+            <span class="sr-only">Open in Quiet mode</span>
+          </label>
+        </div>
+      </section>
+
+      <section class="setting-group" aria-labelledby="browser-heading">
+        <h3 class="setting-heading" id="browser-heading">Browser powers</h3>
+        <div class="permission-card">
+          <strong>Permissions stay optional.</strong> Bookmarks, frequent sites,
+          and recently closed tabs are requested only when their feature is
+          enabled. This concept shows sample “Return to” data; a production
+          extension must use the browser permission flow.
+        </div>
+      </section>
+    </aside>
+
+    <section
+      class="palette"
+      id="palette"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="palette-label"
+      aria-hidden="true"
+    >
+      <h2 class="sr-only" id="palette-label">Command palette</h2>
+      <label class="sr-only" for="palette-search">Filter commands</label>
+      <input
+        class="palette-search"
+        id="palette-search"
+        type="text"
+        autocomplete="off"
+        placeholder="Run a command…"
+      />
+      <ul class="palette-list" id="palette-list">
+        <li data-command-row data-keywords="search web query google">
+          <button class="palette-command" type="button" data-action="search">
+            <span class="command-glyph" aria-hidden="true">↗</span>
+            <span>
+              <span class="command-name">Search the web</span>
+              <span class="command-description">Move focus to the search field</span>
+            </span>
+            <span class="keycap" aria-hidden="true">S</span>
+          </button>
+        </li>
+        <li data-command-row data-keywords="quiet calm mode focus">
+          <button class="palette-command" type="button" data-action="quiet">
+            <span class="command-glyph" aria-hidden="true">Q</span>
+            <span>
+              <span class="command-name">Toggle Quiet mode</span>
+              <span class="command-description">Hide tools until they are needed</span>
+            </span>
+            <span class="keycap" aria-hidden="true">Q</span>
+          </button>
+        </li>
+        <li data-command-row data-keywords="timer focus pomodoro start">
+          <button class="palette-command" type="button" data-action="timer">
+            <span class="command-glyph" aria-hidden="true">25</span>
+            <span>
+              <span class="command-name">Start a focus session</span>
+              <span class="command-description">Begin or resume the 25-minute timer</span>
+            </span>
+            <span class="keycap" aria-hidden="true">F</span>
+          </button>
+        </li>
+        <li data-command-row data-keywords="settings preferences appearance">
+          <button class="palette-command" type="button" data-action="settings">
+            <span class="command-glyph" aria-hidden="true">◎</span>
+            <span>
+              <span class="command-name">Open settings</span>
+              <span class="command-description">Appearance, time, and permissions</span>
+            </span>
+            <span class="keycap" aria-hidden="true">,</span>
+          </button>
+        </li>
+        <li data-command-row data-keywords="backup export local data">
+          <button class="palette-command" type="button" data-action="backup">
+            <span class="command-glyph" aria-hidden="true">↓</span>
+            <span>
+              <span class="command-name">Export local backup</span>
+              <span class="command-description">Preview-only command contract</span>
+            </span>
+            <span class="keycap" aria-hidden="true">B</span>
+          </button>
+        </li>
+        <li class="palette-empty" id="palette-empty" hidden>
+          No matching command. Press Enter to search instead.
+        </li>
+      </ul>
+    </section>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      (() => {
+        "use strict";
+
+        const storageKey = "tabstart-design-preview";
+        const state = {
+          mode: "command",
+          theme: "dusk",
+          showSeconds: true,
+          showWeather: true,
+          intention: "Finish the redesign brief",
+          intentionDone: false,
+          timerRemaining: 25 * 60,
+          timerEnd: null,
+          timerRunning: false,
+        };
+
+        const elements = {
+          body: document.body,
+          shell: document.getElementById("app-shell"),
+          hours: document.getElementById("clock-hours"),
+          seconds: document.getElementById("clock-seconds"),
+          date: document.getElementById("date-label"),
+          greeting: document.getElementById("greeting"),
+          dayline: document.getElementById("dayline-fill"),
+          dayProgress: document.getElementById("dayline-progress"),
+          searchForm: document.getElementById("search-form"),
+          searchInput: document.getElementById("search-input"),
+          intentionInput: document.getElementById("intention-input"),
+          intentionCheck: document.getElementById("intention-check"),
+          intentionState: document.getElementById("intention-state"),
+          timerReadout: document.getElementById("timer-readout"),
+          timerToggle: document.getElementById("timer-toggle"),
+          timerReset: document.getElementById("timer-reset"),
+          settings: document.getElementById("settings-panel"),
+          palette: document.getElementById("palette"),
+          paletteSearch: document.getElementById("palette-search"),
+          paletteEmpty: document.getElementById("palette-empty"),
+          backdrop: document.getElementById("backdrop"),
+          toast: document.getElementById("toast"),
+          secondsToggle: document.getElementById("seconds-toggle"),
+          weatherToggle: document.getElementById("weather-toggle"),
+          quietToggle: document.getElementById("quiet-toggle"),
+          weatherStatus: document.getElementById("weather-status"),
+        };
+
+        let clockInterval;
+        let timerInterval;
+        let toastTimeout;
+        let lastFocused = null;
+
+        function loadState() {
+          try {
+            const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+            if (saved && typeof saved === "object") {
+              Object.assign(state, saved, {
+                timerEnd:
+                  typeof saved.timerEnd === "number" ? saved.timerEnd : null,
+              });
+            }
+          } catch {
+            localStorage.removeItem(storageKey);
+          }
+        }
+
+        function saveState() {
+          try {
+            localStorage.setItem(storageKey, JSON.stringify(state));
+          } catch {
+            showToast("Preview settings could not be saved.");
+          }
+        }
+
+        function showToast(message) {
+          elements.toast.textContent = message;
+          elements.toast.classList.add("show");
+          window.clearTimeout(toastTimeout);
+          toastTimeout = window.setTimeout(() => {
+            elements.toast.classList.remove("show");
+          }, 2400);
+        }
+
+        function updateClock() {
+          const now = new Date();
+          const hours = String(now.getHours()).padStart(2, "0");
+          const minutes = String(now.getMinutes()).padStart(2, "0");
+          const seconds = String(now.getSeconds()).padStart(2, "0");
+          const dayFraction =
+            (now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds()) /
+            86400;
+          const percent = Math.round(dayFraction * 100);
+          const week = Math.ceil(
+            ((now - new Date(now.getFullYear(), 0, 1)) / 86400000 +
+              new Date(now.getFullYear(), 0, 1).getDay() +
+              1) /
+              7,
+          );
+
+          elements.hours.textContent = `${hours}:${minutes}`;
+          elements.seconds.textContent = seconds;
+          elements.dayline.style.width = `${dayFraction * 100}%`;
+          elements.dayProgress.textContent = `${percent}% of day`;
+          elements.date.textContent = `${new Intl.DateTimeFormat(undefined, {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+          }).format(now)} · week ${week}`;
+
+          const hour = now.getHours();
+          elements.greeting.textContent =
+            hour < 6
+              ? "The room is quiet. Keep the next move small."
+              : hour < 12
+                ? "Morning has room left. Choose the next move deliberately."
+                : hour < 18
+                  ? "The day is in motion. Return to what matters."
+                  : "Close the loops worth carrying into tomorrow.";
+        }
+
+        function setMode(mode, persist = true) {
+          state.mode = mode === "quiet" ? "quiet" : "command";
+          elements.body.classList.toggle("quiet", state.mode === "quiet");
+          document.querySelectorAll("[data-mode]").forEach((button) => {
+            button.setAttribute(
+              "aria-pressed",
+              String(button.dataset.mode === state.mode),
+            );
+          });
+          elements.quietToggle.checked = state.mode === "quiet";
+          if (persist) saveState();
+        }
+
+        function setTheme(theme) {
+          state.theme = theme === "paper" ? "paper" : "dusk";
+          if (state.theme === "paper") {
+            document.documentElement.dataset.theme = "paper";
+          } else {
+            delete document.documentElement.dataset.theme;
+          }
+          saveState();
+        }
+
+        function applyState() {
+          setMode(state.mode, false);
+          setTheme(state.theme);
+          elements.seconds.hidden = !state.showSeconds;
+          elements.secondsToggle.checked = state.showSeconds;
+          elements.weatherStatus.hidden = !state.showWeather;
+          elements.weatherToggle.checked = state.showWeather;
+          elements.intentionInput.value = state.intention;
+          elements.intentionCheck.setAttribute(
+            "aria-pressed",
+            String(state.intentionDone),
+          );
+          elements.intentionInput.classList.toggle("done", state.intentionDone);
+          elements.intentionState.textContent = state.intentionDone
+            ? "Complete"
+            : "Open";
+          syncTimerFromEnd();
+          renderTimer();
+        }
+
+        function getFocusable(container) {
+          return [...container.querySelectorAll(
+            'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          )].filter((element) => !element.hidden);
+        }
+
+        function openLayer(layer) {
+          closeLayers(false);
+          lastFocused = document.activeElement;
+          layer.classList.add("open");
+          layer.setAttribute("aria-hidden", "false");
+          elements.backdrop.classList.add("visible");
+          elements.shell.setAttribute("inert", "");
+          const focusable = getFocusable(layer);
+          (focusable[0] || layer).focus();
+        }
+
+        function closeLayers(restoreFocus = true) {
+          [elements.settings, elements.palette].forEach((layer) => {
+            layer.classList.remove("open");
+            layer.setAttribute("aria-hidden", "true");
+          });
+          elements.backdrop.classList.remove("visible");
+          elements.shell.removeAttribute("inert");
+          elements.paletteSearch.value = "";
+          filterCommands("");
+          if (restoreFocus && lastFocused instanceof HTMLElement) {
+            lastFocused.focus();
+          }
+        }
+
+        function trapFocus(event, container) {
+          if (event.key !== "Tab") return;
+          const focusable = getFocusable(container);
+          if (!focusable.length) return;
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+          }
+        }
+
+        function openSettings() {
+          openLayer(elements.settings);
+        }
+
+        function openPalette() {
+          openLayer(elements.palette);
+          elements.paletteSearch.focus();
+        }
+
+        function filterCommands(query) {
+          const normalized = query.trim().toLowerCase();
+          let shown = 0;
+          document.querySelectorAll("[data-command-row]").forEach((row) => {
+            const text = `${row.textContent} ${row.dataset.keywords}`.toLowerCase();
+            const visible = !normalized || text.includes(normalized);
+            row.hidden = !visible;
+            if (visible) shown += 1;
+          });
+          elements.paletteEmpty.hidden = shown !== 0;
+        }
+
+        function looksLikeUrl(value) {
+          if (/^https?:\/\//i.test(value)) return true;
+          return /^[\w-]+(\.[\w-]+)+([/?#].*)?$/i.test(value);
+        }
+
+        function runSearch(value) {
+          const query = value.trim();
+          if (!query) return;
+          const destination = looksLikeUrl(query)
+            ? /^https?:\/\//i.test(query)
+              ? query
+              : `https://${query}`
+            : `https://www.google.com/search?q=${encodeURIComponent(query)}`;
+          window.open(destination, "_blank", "noopener,noreferrer");
+          elements.searchInput.value = "";
+          showToast("Opened in a new tab.");
+        }
+
+        function syncTimerFromEnd() {
+          if (!state.timerRunning || !state.timerEnd) return;
+          state.timerRemaining = Math.max(
+            0,
+            Math.ceil((state.timerEnd - Date.now()) / 1000),
+          );
+          if (state.timerRemaining === 0) {
+            state.timerRunning = false;
+            state.timerEnd = null;
+            saveState();
+            showToast("Focus session complete.");
+          }
+        }
+
+        function renderTimer() {
+          const minutes = Math.floor(state.timerRemaining / 60);
+          const seconds = state.timerRemaining % 60;
+          elements.timerReadout.textContent = `${String(minutes).padStart(
+            2,
+            "0",
+          )}:${String(seconds).padStart(2, "0")}`;
+          elements.timerToggle.textContent = state.timerRunning
+            ? "Pause"
+            : state.timerRemaining < 25 * 60
+              ? "Resume"
+              : "Start focus";
+        }
+
+        function startTimerLoop() {
+          window.clearInterval(timerInterval);
+          timerInterval = window.setInterval(() => {
+            syncTimerFromEnd();
+            renderTimer();
+          }, 1000);
+        }
+
+        function toggleTimer() {
+          if (state.timerRunning) {
+            syncTimerFromEnd();
+            state.timerRunning = false;
+            state.timerEnd = null;
+          } else {
+            state.timerRunning = true;
+            state.timerEnd = Date.now() + state.timerRemaining * 1000;
+          }
+          saveState();
+          renderTimer();
+        }
+
+        function resetTimer() {
+          state.timerRunning = false;
+          state.timerEnd = null;
+          state.timerRemaining = 25 * 60;
+          saveState();
+          renderTimer();
+        }
+
+        function runCommand(action) {
+          closeLayers();
+          if (action === "search") {
+            setMode("command");
+            elements.searchInput.focus();
+          } else if (action === "quiet") {
+            setMode(state.mode === "quiet" ? "command" : "quiet");
+          } else if (action === "timer") {
+            setMode("command");
+            toggleTimer();
+            showToast(state.timerRunning ? "Focus timer started." : "Focus timer paused.");
+          } else if (action === "settings") {
+            openSettings();
+          } else if (action === "backup") {
+            showToast("Production build will export a validated JSON backup.");
+          }
+        }
+
+        loadState();
+        applyState();
+        updateClock();
+        clockInterval = window.setInterval(updateClock, 1000);
+        startTimerLoop();
+
+        document.querySelectorAll("[data-mode]").forEach((button) => {
+          button.addEventListener("click", () => setMode(button.dataset.mode));
+        });
+
+        document.querySelectorAll("[data-set-theme]").forEach((button) => {
+          button.addEventListener("click", () =>
+            setTheme(button.dataset.setTheme),
+          );
+        });
+
+        document
+          .getElementById("open-settings")
+          .addEventListener("click", openSettings);
+        document
+          .getElementById("close-settings")
+          .addEventListener("click", () => closeLayers());
+        document
+          .getElementById("open-palette")
+          .addEventListener("click", openPalette);
+        elements.backdrop.addEventListener("click", () => closeLayers());
+
+        elements.searchForm.addEventListener("submit", (event) => {
+          event.preventDefault();
+          runSearch(elements.searchInput.value);
+        });
+
+        document.getElementById("add-link").addEventListener("click", (event) => {
+          event.preventDefault();
+          showToast("Production flow opens an inline link editor here.");
+        });
+
+        document.querySelectorAll("[data-return]").forEach((button) => {
+          button.addEventListener("click", () => {
+            showToast("Production extension restores this browser session.");
+          });
+        });
+
+        elements.intentionInput.addEventListener("input", () => {
+          state.intention = elements.intentionInput.value;
+          saveState();
+        });
+
+        elements.intentionCheck.addEventListener("click", () => {
+          state.intentionDone = !state.intentionDone;
+          elements.intentionCheck.setAttribute(
+            "aria-pressed",
+            String(state.intentionDone),
+          );
+          elements.intentionInput.classList.toggle("done", state.intentionDone);
+          elements.intentionState.textContent = state.intentionDone
+            ? "Complete"
+            : "Open";
+          saveState();
+        });
+
+        elements.timerToggle.addEventListener("click", toggleTimer);
+        elements.timerReset.addEventListener("click", resetTimer);
+
+        elements.secondsToggle.addEventListener("change", () => {
+          state.showSeconds = elements.secondsToggle.checked;
+          elements.seconds.hidden = !state.showSeconds;
+          saveState();
+        });
+
+        elements.weatherToggle.addEventListener("change", () => {
+          state.showWeather = elements.weatherToggle.checked;
+          elements.weatherStatus.hidden = !state.showWeather;
+          saveState();
+        });
+
+        elements.quietToggle.addEventListener("change", () => {
+          setMode(elements.quietToggle.checked ? "quiet" : "command");
+        });
+
+        elements.paletteSearch.addEventListener("input", () => {
+          filterCommands(elements.paletteSearch.value);
+        });
+
+        elements.paletteSearch.addEventListener("keydown", (event) => {
+          if (event.key === "Enter") {
+            const first = elements.palette.querySelector(
+              "[data-command-row]:not([hidden]) .palette-command",
+            );
+            if (first) {
+              event.preventDefault();
+              first.click();
+            } else {
+              runSearch(elements.paletteSearch.value);
+            }
+          }
+        });
+
+        document.querySelectorAll("[data-action]").forEach((button) => {
+          button.addEventListener("click", () => runCommand(button.dataset.action));
+        });
+
+        [elements.settings, elements.palette].forEach((layer) => {
+          layer.addEventListener("keydown", (event) => trapFocus(event, layer));
+        });
+
+        document.addEventListener("keydown", (event) => {
+          const active = document.activeElement;
+          const editing =
+            active &&
+            (active.tagName === "INPUT" ||
+              active.tagName === "TEXTAREA" ||
+              active.isContentEditable);
+
+          if (event.key === "Escape") {
+            closeLayers();
+            return;
+          }
+
+          if (
+            event.key === "/" &&
+            !editing &&
+            !event.ctrlKey &&
+            !event.metaKey &&
+            !event.altKey
+          ) {
+            event.preventDefault();
+            openPalette();
+          }
+
+          if (event.altKey && !event.ctrlKey && !event.metaKey) {
+            const shortcuts = {
+              g: "https://github.com",
+              m: "https://mail.google.com",
+              c: "https://calendar.google.com",
+              d: "https://drive.google.com",
+            };
+            const destination = shortcuts[event.key.toLowerCase()];
+            if (destination) {
+              event.preventDefault();
+              window.open(destination, "_blank", "noopener,noreferrer");
+            }
+          }
+        });
+
+        window.addEventListener("beforeunload", () => {
+          window.clearInterval(clockInterval);
+          window.clearInterval(timerInterval);
+        });
+      })();
+    </script>
+  </body>
+</html>
